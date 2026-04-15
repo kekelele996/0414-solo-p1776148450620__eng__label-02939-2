@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: migration-backend
+    ports:
+      - "8080:8080"
+    volumes:
+      - backend-data:/app/data
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=sqlite:///data/migration.db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - migration-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend-admin:
+    build:
+      context: ./frontend-admin
+      dockerfile: Dockerfile
+    container_name: migration-frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - migration-net
+    restart: unless-stopped
+
+volumes:
+  backend-data:
+
+networks:
+  migration-net:
+    name: migration-net
